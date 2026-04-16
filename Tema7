@@ -1,0 +1,134 @@
+DELIMITER
+
+Delimitador: Para definir un procedimineto almacenado es necesario modificar temporalmente el caracter
+separador que se utiliza para delimitar las sentencias SQL.
+
+DELIMITER $$
+Con esto conseguiriamos que el caracter delimitador fuera $$
+
+DELIMITER;
+Con esto conseguiriamos que el caracter delimitador fuera ;
+
+Se puede de las dos maneras.
+
+PROCEDIMIENTOS ALMACENADOS
+
+Entrada: Se indican poniendo la palabra reservada IN delante del nombre del parametro.
+No pueden cambiar su valor dentro del procedimiento.
+Salida: Se indican poniendo la palabra reservada OUT delante del nombre del parametro.
+Cambian su valor dentro del procedimiento.
+Entrada/Salida: Es una combinacion de los tipos IN y OUT. Se indican poniendo la palabra reservada IN/OUT
+delante del nombre reservado.
+
+Ejemplos:
+      CREATE PROCEDURE listar_productos(IN gama VARCHAR(50))
+
+      CREATE PROCEDURE contar_productos(IN gama VARCHAR(50), OUT total INT UNSIGNED)
+
+Ejemplo completo:
+  Escriba un procedimiento llamado listar_productos que reciba como entrada el nombre de la gama 
+  y muestre un listado de todos los productos que existen dentro de esa gama. 
+  Este procedimiento no devuelve ningún parámetro de salida, lo que hace es mostrar el listado de 
+  los productos.
+
+      DELIMITER $$
+      DROP PROCEDURE IF EXISTS listar_productos$$
+      CREATE PROCEDURE listar_productos(IN gama VARCHAR(50))
+      BEGIN
+        SELECT*
+        FROM producto
+        WHERE producto.gama = gama;
+      END
+      $$
+
+Para hacer llamada a un procedimiento almacenado se utiliza la palabra reservada CALL
+DELIMITER;
+CALL listar_productos('Herramientas');
+
+Para modificar el valor de un parametro de salida podemos hacer uso tanto de SET param = ..., 
+como de SELECT ... INTO param.
+
+Ejemplo (utilizando SET):
+  Escriba un procedimiento llamado contar_productos que reciba como entrada el nombre de la gama 
+  y devuelva el número de productos que existen dentro de esa gama. Resuelva el ejercicio de dos 
+  formas distintas, utilizando SET y SELECT ... INTO.
+
+      DELIMITER $$
+      CREATE PROCEDURE IF EXISTS contar_productos$$
+      BEGIN
+        SET total = (
+          SELECT COUNT(*)
+          FROM producto
+          WHERE producto.gama = gama);
+      END
+      $$
+
+      DELIMITER ;
+      CALL contar_productos('Herramientas', @total);
+      SELECT @total;
+
+FUNCIONES. SINTAXIS
+
+  CREATE 
+      [DEFINER = { user | CURRENT_USER }]
+      FUNCTION sp_name ([func_parameter[,...]])
+      RETURNS type
+      [characteristic ...] routine_body
+  
+  func_parameter:
+      param_name type
+
+  type:
+      Any valid MySQL data type
+
+  characteristic:
+      COMMENT 'string'
+      | LANGUAGE SQL
+      | [NOT] DETERMINISTIC
+      | { CONTAINT SQL | NO SQL | READS SQL DATA | MODIFIES SQL DATA }
+      | SQL SECURITY { DEFINER | INVOKER }
+
+  routine_body
+      Valid SQL routine statment
+
+
+En una función todos los parámetros son de entrada, por lo tanto, 
+no será necesario utilizar la palabra reservada IN delante del nombre de los parámetros.
+
+Ejemplo:
+    CREATE FUNCTION contar_productos(gama VARCHAR(50))
+
+Una función siempre devolverá un valor de salida asociado al nombre de la función. 
+En la definición de la cabecera de la función hay que definir el tipo de dato que devuelve con 
+la palabra reservada RETURNS y en el cuerpo de la función debemos incluir 
+la palabra reservada RETURN para devolver el valor de la función.
+
+Ejemplo:
+  En este ejemplo se muestra una definición incompleta de una función donde se se puede 
+  ver el uso de las palabras reservadas RETURNS y RETURN.
+    DELIMITER $$
+    DROP FUNCTION IF EXISTS contar_productos$$
+    CREATE FUNCTION contar_productos(gama VARCHAR(50))
+      RETURNS INT UNSIGNED
+      ...
+    BEGIN
+      ...
+      RETURN total;
+    END
+    $$
+
+CARACTERISTICAS DE LA FUNCION
+  DETERMINISTIC: Indica que la función siempre devuelve el mismo resultado 
+  cuando se utilizan los mismos parámetros de entrada.
+  NOT DETERMINISTIC: Indica que la función no siempre devuelve el mismo resultado, 
+  aunque se utilicen los mismos parámetros de entrada. (por defecto si no se especifica ninguna
+  caracteristica)
+  CONTAINS SQL: Indica que la función contiene sentencias SQL, 
+  pero no contiene sentencias de manipulación de datos. 
+  NO SQL: Indica que la función no contiene sentencias SQL.
+  READS SQL DATA: Indica que la función no modifica los datos de la base de datos y 
+  que contiene sentencias de lectura de datos, como la sentencia SELECT.
+  MODIFIES SQL DATA: Indica que la función sí modifica los datos de la base de datos y 
+  que contiene sentencias como INSERT, UPDATE o DELETE.
+
+
